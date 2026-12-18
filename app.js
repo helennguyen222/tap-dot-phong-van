@@ -397,6 +397,7 @@ $("historyBtn").onclick = () => {
   state = null;
   page("Lịch sử trên thiết bị");
   videoHistory(panel);
+  hrHistory();
   if (!logs.length)
     add(
       "p",
@@ -456,6 +457,18 @@ function exportsRow() {
 }
 function kit() {
   page("Bộ câu hỏi phỏng vấn");
+  button(
+    panel,
+    "Tạo bài phỏng vấn video →",
+    () =>
+      createExam(
+        state.qs,
+        state.demo
+          ? { title: demoData.title }
+          : { company: state.input.company },
+      ),
+    "yellow",
+  );
   if (state.demo)
     button(panel, "Xem phỏng vấn mẫu →", () => start(true, true), "primary");
   exportsRow();

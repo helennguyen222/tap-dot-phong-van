@@ -25,7 +25,7 @@ def mock(route):
         raw='{'
     route.fulfill(json={'candidates':[{'content':{'parts':[{'text':raw}]}}]})
 with sync_playwright() as engine:
-    browser=engine.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which('chromium'))
+    browser=engine.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'],executable_path=os.getenv("CHROMIUM") or shutil.which('chromium'))
     page=browser.new_page(viewport={'width':390,'height':844})
     page.set_default_timeout(3000)
     errors=[]
@@ -92,4 +92,91 @@ with sync_playwright() as engine:
     page.wait_for_load_state()
     assert page.evaluate('localStorage.length')==0
     print('Invalid key, JSON retries, mocked HR + candidate, history, reset OK')
+    import io,zipfile,base64
+    page.set_default_timeout(7000)
+    page.add_init_script("""window.SpeechSynthesisUtterance=class {};Object.defineProperty(window,'speechSynthesis',{value:{
+      getVoices:()=>[{name:'Mock',lang:'vi-VN'}],addEventListener(){},cancel(){},speak(u){setTimeout(()=>u.onend(),20)}
+    }})""")
+    page.goto(url+'?hr')
+    page.click('#demo')
+    hit('Tạo bài phỏng vấn video')
+    page.fill('input[placeholder=UV07]','UV01')
+    for c in page.locator('form input[type=checkbox]').all()[2:]:c.uncheck()
+    page.locator('form input[type=number]').nth(0).fill('0')
+    page.locator('form input[type=number]').nth(1).fill('1')
+    hit('Tạo link')
+    link=page.locator('[aria-label="Link bài"]').input_value()
+    exam=json.loads(base64.urlsafe_b64decode(link.split('#de=')[1]+'=='))
+    assert set(exam['qs'][0])=={'question','group'}
+    def enter(n=0):
+        info=exam|{'id':exam['id'][:-1]+str(n)} if n else exam
+        if n:info['id']='test00000'+str(n)
+        hashed=base64.urlsafe_b64encode(json.dumps(info).encode()).decode().rstrip('=')
+        page.goto(url+'?test='+str(n)+'#de='+hashed)
+        page.locator('#result input[type=checkbox]').check()
+        hit('Kiểm tra thiết bị')
+        hit('Bật camera')
+        hit('Tôi đã sẵn')
+        page.wait_for_selector('text=Đang quay')
+        assert not page.get_by_role('button',name='Quay lại').count()
+    def hide(seconds):
+        page.evaluate("""secs=>{
+         const time=Date.now
+         for(const hidden of [true,false]){
+           Object.defineProperty(document,'hidden',{value:hidden,configurable:true})
+           if(!hidden)Date.now=()=>time()+secs*1000
+           document.dispatchEvent(new Event('visibilitychange'))
+         }
+         Date.now=time
+        }""",seconds)
+    def archive():
+        with page.expect_download() as d: hit('Tải tất cả')
+        return Path(d.value.path()).read_bytes()
+    def inspect(raw):
+        hit('Lịch sử')
+        page.locator('input[type=file]').set_input_files(dict(name='hr.zip',mimeType='application/zip',buffer=raw))
+        page.wait_for_selector('text=Điểm và ghi chú tự lưu')
+        check()
+    enter()
+    hide(2)
+    hit('Câu tiếp')
+    hit('Câu tiếp')
+    raw=archive()
+    page.reload()
+    page.wait_for_selector('text=Bạn đã hoàn thành')
+    inspect(raw)
+    assert page.locator('video').count()==2 and 'chỉnh sửa' not in page.inner_text('main')
+    assert '1 lần (2 giây)' in page.inner_text('main')
+    page.locator('#result select').first.select_option('4')
+    page.locator('#result textarea').first.fill('ghi chú kiểm thử')
+    with page.expect_download() as d: hit('Tải .md')
+    assert '4/5 · ghi chú kiểm thử' in Path(d.value.path()).read_text()
+    z=zipfile.ZipFile(io.BytesIO(raw))
+    files={name:z.read(name) for name in z.namelist()}
+    m=json.loads(files['manifest.json'])
+    m['attempt']='0123456789abcdef'
+    files['manifest.json']=json.dumps(m).encode()
+    clip=m['answers'][0]['file']
+    files[clip]=bytes([files[clip][0]^1])+files[clip][1:]
+    out=io.BytesIO()
+    with zipfile.ZipFile(out,'w') as z:
+        for name,data in files.items():z.writestr(name,data)
+    inspect(out.getvalue())
+    assert 'lượt làm thứ 2' in page.inner_text('main') and 'chỉnh sửa' in page.inner_text('main')
+    enter(1)
+    hit('Câu tiếp')
+    page.wait_for_selector('text=Đang quay')
+    page.reload()
+    page.wait_for_selector('text=Bài phỏng vấn đã bị ngắt')
+    assert not page.get_by_role('button',name='Tiếp tục').count()
+    enter(2)
+    hide(6)
+    page.wait_for_selector('text=Bài phỏng vấn đã bị ngắt')
+    enter(3)
+    page.wait_for_timeout(450)
+    page.evaluate('()=>{const time=Date.now;Date.now=()=>time()+300000}')
+    page.wait_for_selector('text=Hết giờ, không trả lời')
+    assert page.locator('video').count()==1
+    check()
+    print('Video HR, review, reload, visibility, timeout, SHA-256, duplicate, grading OK')
     browser.close()

@@ -100,7 +100,7 @@ function capture(audio = false) {
 function ext(blob) {
   return blob.type.includes("mp4") ? ".mp4" : ".webm";
 }
-function devices(qs, resume = null) {
+function devices(qs, resume = null, exam = null) {
   state = null;
   page("Kiểm tra camera và micro");
   add(
@@ -108,6 +108,11 @@ function devices(qs, resume = null) {
     "Video chỉ được lưu trên thiết bị này. App không gửi video cho Hương hay bất kỳ ai. Bạn tự quyết định tải về và gửi cho ai.",
     "score",
   );
+  if (exam)
+    add(
+      "p",
+      "Nhà tuyển dụng gửi link này cho bạn. Hãy hỏi họ video sẽ được dùng và giữ trong bao lâu trước khi gửi.",
+    );
   const hint = add("p", "");
   const fallback = button(panel, "Luyện bằng chữ", () => {
     home();
@@ -116,7 +121,7 @@ function devices(qs, resume = null) {
   function error(s) {
     hint.className = "danger";
     hint.textContent = s;
-    fallback.hidden = false;
+    fallback.hidden = !!exam;
   }
   fallback.hidden = true;
   if (location.protocol === "file:" || !isSecureContext) {
@@ -236,7 +241,7 @@ function devices(qs, resume = null) {
           return true;
         }))
       )
-        setup(box, qs, resume);
+        exam ? readyExam(box, exam) : setup(box, qs, resume);
     } catch (e) {
       if (token !== epoch) return;
       stopCamera();
@@ -397,6 +402,7 @@ async function stayAwake() {
 }
 function begin(s) {
   session = s;
+  if (!s.events.length) eventAt(s, "bat-dau");
   persist(s);
   document.body.classList.add("session");
   stayAwake();
@@ -423,6 +429,7 @@ function begin(s) {
   const question = add("h2", "", "", left),
     counter = add("p", "", "clock", left),
     actions = add("div", "", "row", left);
+  const unwatch = hr ? watchExam(s, finish) : () => {};
   const timer = setInterval(tick, 100);
   function tick() {
     if (ending) return;
@@ -562,12 +569,23 @@ function begin(s) {
   async function finish(status) {
     if (ending) return;
     ending = true;
+    unwatch();
+    if (hr && status === "bi-ngat") lockAttempt(s, status);
     clearInterval(timer);
     serial++;
     if (phase === "dang-quay" || phase === "saving") await stop();
     await accept();
     s.status = status;
     s.endedAt = stamp();
+    eventAt(
+      s,
+      status === "het-gio"
+        ? "het-gio"
+        : status === "bi-ngat"
+          ? "bi-ngat"
+          : "ket-thuc",
+    );
+    if (hr) await lockAttempt(s, status);
     while (answers.length < qs.length) {
       const i = answers.length;
       answers.push({
@@ -616,7 +634,15 @@ async function summary(s) {
         : "Xem lại buổi phỏng vấn",
   );
   const parent = panel;
-  button(parent, "Tải tất cả (.zip)", () => run(() => archive(s)), "yellow");
+  if (s.mode === "bai-hr") submissionNotice(s);
+  button(
+    parent,
+    s.status === "bi-ngat"
+      ? "Tải biên bản bị ngắt (.zip)"
+      : "Tải tất cả (.zip)",
+    () => run(() => archive(s)),
+    "yellow",
+  );
   const usage = add("small", "");
   navigator.storage
     ?.estimate?.()

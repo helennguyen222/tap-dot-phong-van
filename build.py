@@ -7,6 +7,6 @@ Path('data.js').write_text(data.replace('<',r'\u003c'))
 out=Path('dist')
 out.mkdir(exist_ok=True)
 html=Path('index.html').read_text()
-for file in ['data.js','app.js','vendor/fflate.min.js','store.js','video.js']:
+for file in ['data.js','app.js','vendor/fflate.min.js','store.js','video.js','hr.js']:
     html=html.replace('src="'+file+'">','>'+Path(file).read_text())
 (out/'index.html').write_text(html)

@@ -101,6 +101,7 @@ async function videoHistory(parent) {
   }
 }
 function openSession(s) {
+  if (s.mode === "bai-hr") return loadExam(s);
   if (s.status === "dang-lam") devices(s.qs, s);
   else summary(s);
 }
