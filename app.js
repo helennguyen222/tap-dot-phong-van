@@ -156,7 +156,7 @@ $("model").onchange = () => {
   auth.model = val("model");
   storage("auth", auth);
 };
-$("clearBtn").onclick = () => {
+$("clearBtn").onclick = async () => {
   if (
     !confirm(
       "Xóa key, lịch sử và phiên hiện tại của ứng dụng trên thiết bị này?",
@@ -165,6 +165,7 @@ $("clearBtn").onclick = () => {
     return;
   storage("auth", null);
   storage("history", null);
+  await clearVideos();
   location.reload();
 };
 function role(c) {
@@ -172,7 +173,7 @@ function role(c) {
   $("videoOptions").hidden = !c;
   $("hr").setAttribute("aria-pressed", !c);
   $("cv").setAttribute("aria-pressed", c);
-  $("start").textContent = $("start").className = c ? "" : "yellow";
+  $("start").className = c ? "" : "yellow";
   $("start").textContent = c ? "Luyện bằng chữ" : "Tạo bộ câu hỏi →";
 }
 $("hr").onclick = () => role(false);
@@ -395,6 +396,7 @@ function remember() {
 $("historyBtn").onclick = () => {
   state = null;
   page("Lịch sử trên thiết bị");
+  videoHistory(panel);
   if (!logs.length)
     add(
       "p",

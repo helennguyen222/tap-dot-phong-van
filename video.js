@@ -229,7 +229,14 @@ function devices(qs, resume = null) {
         }
       });
       const review = add("div", "", "", box);
-      setup(box, qs, resume);
+      if (
+        resume ||
+        (await spaceForSession().catch(() => {
+          full();
+          return true;
+        }))
+      )
+        setup(box, qs, resume);
     } catch (e) {
       if (token !== epoch) return;
       stopCamera();
@@ -323,6 +330,8 @@ function setup(box, qs, resume) {
       begin(
         resume || {
           mode: "tu-luyen",
+          v: 1,
+          title: "Tự luyện",
           id: uid(),
           qs,
           settings,
@@ -388,6 +397,7 @@ async function stayAwake() {
 }
 function begin(s) {
   session = s;
+  persist(s);
   document.body.classList.add("session");
   stayAwake();
   const { settings: o, answers, qs } = s,
@@ -534,15 +544,20 @@ function begin(s) {
     });
     return stopping;
   }
+  let writing = Promise.resolve();
   async function accept() {
-    if (!clip) return;
+    if (!clip) return writing;
     const data = clip;
     clip = null;
     answers.push(current);
     index++;
     s.takes = 0;
-    s.clips ??= [];
-    s.clips.push(data);
+    const answer = current;
+    writing = (async () => {
+      answer.sha256 = await sha256(data.video);
+      await persist(s, data, answer);
+    })();
+    return writing;
   }
   async function finish(status) {
     if (ending) return;
@@ -563,6 +578,8 @@ function begin(s) {
         note: status === "het-gio" ? "Hết giờ, không trả lời" : "Bị ngắt",
       });
     }
+    document.removeEventListener("visibilitychange", visibility);
+    await persist(s);
     session = null;
     summary(s);
   }
@@ -590,7 +607,7 @@ function begin(s) {
   next();
   tick();
 }
-function summary(s) {
+async function summary(s) {
   page(
     s.status === "het-gio"
       ? "Hết giờ"
@@ -598,14 +615,42 @@ function summary(s) {
         ? "Bị ngắt"
         : "Xem lại buổi phỏng vấn",
   );
-  s.answers.forEach((a, i) => {
-    const row = add("article", "");
-    add("h3", a.n + ". " + a.question, "", row);
-    if (!a.file) return add("p", a.note, "", row);
-    const { video } = s.clips[i];
-    player(row, video);
-    button(row, "Tải " + a.file + " · " + clock(Math.ceil(a.seconds)), () =>
-      download(video, a.file),
-    );
+  const parent = panel;
+  button(parent, "Tải tất cả (.zip)", () => run(() => archive(s)), "yellow");
+  const usage = add("small", "");
+  navigator.storage
+    ?.estimate?.()
+    .then(
+      (x) =>
+        (usage.textContent =
+          " Đã dùng " +
+          Math.ceil(x.usage / 1048576) +
+          " MB trên trình duyệt này."),
+    )
+    .catch(() => {});
+  button(parent, "Xóa các video trên máy này", async () => {
+    if (confirm("Xóa video của buổi này trên thiết bị?")) {
+      await removeSession(s);
+      home();
+    }
   });
+  for (const a of s.answers) {
+    const row = add("article", "", "", parent);
+    add("h3", a.n + ". " + a.question, "", row);
+    if (!a.file) {
+      add("p", a.note, "", row);
+      continue;
+    }
+    const data = await readClip(s, a.n);
+    if (!parent.isConnected) return;
+    if (!data) {
+      add("p", "Video không còn trên thiết bị.", "", row);
+      continue;
+    }
+    player(row, data.video);
+    button(row, "Tải " + a.file + " · " + clock(Math.ceil(a.seconds)), () =>
+      download(data.video, a.file),
+    );
+  }
 }
+resumePractice();
