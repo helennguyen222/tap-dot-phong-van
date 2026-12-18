@@ -29,7 +29,7 @@ let auth = storage("auth") || {},
   recognition;
 if (!Array.isArray(logs)) logs = [];
 const api = "https://generativelanguage.googleapis.com/v1beta/";
-async function request(path, key, body) {
+async function request(path, key, body, timeout = 90000) {
   let res;
   try {
     res = await fetch(api + path, {
@@ -40,15 +40,15 @@ async function request(path, key, body) {
       },
       body: body ? JSON.stringify(body) : undefined,
       redirect: "error",
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     throw Error(
       "Chưa kết nối được Google. Kiểm tra mạng, trình duyệt và thử lại.",
     );
   }
-  if (!res.ok)
-    throw Error(
+  if (!res.ok) {
+    const error = Error(
       res.status === 429
         ? "Đã hết hạn mức hoặc quá nhiều yêu cầu. Hãy thử lại sau."
         : res.status >= 500
@@ -57,6 +57,9 @@ async function request(path, key, body) {
             ? "Google từ chối yêu cầu. Kiểm tra key hoặc chọn model văn bản khác trong Cài đặt."
             : "Key không hợp lệ hoặc chưa được cấp quyền Gemini. Kiểm tra lại trong AI Studio.",
     );
+    error.status = res.status;
+    throw error;
+  }
   return res.json();
 }
 async function run(fn) {
@@ -82,7 +85,7 @@ async function run(fn) {
     busy = false;
     document
       .querySelectorAll("button,select,#reply,#key,#free")
-      .forEach((e) => (e.disabled = false));
+      .forEach((e) => (e.disabled = e.dataset.consent === "pending"));
     $("config").oncancel = null;
   }
 }
@@ -144,8 +147,11 @@ $("save").onclick = () =>
         Number(/lite/i.test(a)) - Number(/lite/i.test(b)) ||
         b.localeCompare(a, "en", { numeric: true }),
     );
+    const tts = names.filter((n) => /tts/i.test(n));
+    names = names.filter((n) => !tts.includes(n));
     if (!names.length) throw Error("Key này không có model tạo nội dung.");
-    auth = { key, names, model: names[0] };
+    auth = { key, names, model: names[0], tts };
+    ttsOptions();
     storage("auth", auth);
     models();
     $("key").value = "";
@@ -225,6 +231,12 @@ const str = { type: "string" },
     maxItems,
   });
 const schemas = {
+  "video-grade": obj({
+    transcript: str,
+    score: { type: "integer", minimum: 1, maximum: 5 },
+    feedback: str,
+    tip: str,
+  }),
   questions: obj({
     questions: arr(
       obj({
@@ -268,14 +280,19 @@ function valid(x, s, k) {
       );
   }
 }
-async function ai(task, data) {
+async function ai(task, data, media) {
   const schema = schemas[task];
   for (let i = 0; i < 2; i++) {
     let r;
     try {
       r = await request(auth.model + ":generateContent", auth.key, {
         systemInstruction: { parts: [{ text: prompts.base + prompts[task] }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify(data) }] }],
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: JSON.stringify(data) }, ...(media ? [media] : [])],
+          },
+        ],
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: schema,

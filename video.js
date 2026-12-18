@@ -17,7 +17,7 @@ function leaveVideo() {
   testClip?.stop();
   testClip = null;
   stopCamera();
-  window.speechSynthesis?.cancel();
+  silence();
   wake?.release();
   wake = null;
   urls.forEach((u) => URL.revokeObjectURL(u));
@@ -350,7 +350,7 @@ function setup(box, qs, resume) {
     "yellow",
   );
 }
-function speak(text, done = () => {}) {
+function machineSpeak(text, done = () => {}) {
   const synth = window.speechSynthesis,
     all = synth?.getVoices().filter((v) => /^vi/i.test(v.lang)) || [];
   const voice = all.find((v) => v.name === voiceName) || all[0];
@@ -475,7 +475,7 @@ function begin(s) {
   function record() {
     if (ending || !["doc-cau-hoi", "chuan-bi"].includes(phase)) return;
     phase = "dang-quay";
-    window.speechSynthesis?.cancel();
+    silence();
     const start = performance.now();
     deadline = start + 1000 * o.answer;
     current = {
@@ -674,9 +674,11 @@ async function summary(s) {
       continue;
     }
     player(row, data.video);
+    row.dataset.answer = a.n;
     button(row, "Tải " + a.file + " · " + clock(Math.ceil(a.seconds)), () =>
       download(data.video, a.file),
     );
   }
+  if (s.mode === "tu-luyen") offerGrade(s, parent);
 }
 resumePractice();

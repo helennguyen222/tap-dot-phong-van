@@ -1,7 +1,7 @@
 # Tiến độ phỏng vấn video một chiều
 
 Đề bài `specs/spec-astra-phong-van-video-mot-chieu-20261218.md` (bản gốc của Hương). Nhánh `video-mot-chieu`.
-Lần merge trước chặng 4: 2026-12-18 15:02:43 +0700 e9e7d34
+Lần merge trước chặng 5: 2026-12-18 15:05:59 +0700 5e05a5f
 
 | Chặng | Trạng thái | Ghi chú |
 |---|---|---|
@@ -9,11 +9,11 @@ Lần merge trước chặng 4: 2026-12-18 15:02:43 +0700 e9e7d34
 | 2 Luồng phỏng vấn | Xong | Giọng đọc và đồng hồ |
 | 3 Lưu và tải | Xong | IndexedDB và ZIP |
 | 4 Bài HR | Xong | Khóa lượt, kiểm tra và chấm |
-| 5 Gemini | Chưa làm | Chỉ dùng giả lập |
+| 5 Gemini | Xong | Chỉ dùng giả lập |
 | 6 Hoàn thiện | Chưa làm | README và kiểm thử |
 
 ## Đang làm dở
-Tiếp theo — Giọng và nhận xét tùy chọn qua Gemini
+Tiếp theo — Hoàn thiện demo, tài liệu và kiểm thử
 
 ## Chỗ kẹt đã bỏ qua
 Chưa có.

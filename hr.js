@@ -363,7 +363,6 @@ function routeExam() {
     page("Link bài phỏng vấn không hợp lệ");
   }
 }
-if (location.hash.startsWith("#de=")) routeExam();
 function hrHistory() {
   add("h3", "Bài phỏng vấn video");
   add("small", limitation);

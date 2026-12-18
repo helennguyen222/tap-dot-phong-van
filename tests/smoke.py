@@ -14,11 +14,17 @@ def mock(route):
     if 'models?' in req.url:
         if req.headers.get('x-goog-api-key')=='wrong':
             return route.fulfill(status=400,json={})
-        return route.fulfill(json={'models':[dict(name='models/'+name,supportedGenerationMethods=['generateContent']) for name in ['flash-2','flash-10','pro']]})
+        return route.fulfill(json={'models':[dict(name='models/'+name,supportedGenerationMethods=['generateContent']) for name in ['flash-2','flash-10','pro','gemini-tts']]})
+    if 'gemini-tts:generateContent' in req.url:
+        assert req.post_data_json['generationConfig']['responseModalities']==['AUDIO']
+        return route.fulfill(json={'candidates':[{'content':{'parts':[{'inlineData':{'data':'AAAA'*1600}}]}}]})
     assert 'flash-10:generateContent' in req.url
     data=req.post_data_json
     fields=data['generationConfig']['responseSchema']['properties']
     value={'questions':questions} if 'questions' in fields else demo['report'] if 'tasks' in fields else dict(score=3,feedback='Đạt',tip='Thêm số liệu',follow='Ví dụ?')
+    if 'transcript' in fields:
+        assert data['contents'][0]['parts'][1]['inlineData']['mimeType'].startswith('audio/')
+        value['transcript']='Câu trả lời giả lập'
     raw=json.dumps(value)
     if invalid:
         invalid-=1
@@ -179,4 +185,34 @@ with sync_playwright() as engine:
     assert page.locator('video').count()==1
     check()
     print('Video HR, review, reload, visibility, timeout, SHA-256, duplicate, grading OK')
+    page.goto(url+'?practice')
+    page.click('#settings')
+    page.fill('#key','mock')
+    page.check('#free')
+    page.click('#save')
+    page.wait_for_selector('dialog',state='hidden')
+    page.click('#settings')
+    assert 'tts' not in page.inner_text('#model')
+    page.select_option('#tts','models/gemini-tts')
+    page.click('#closeBtn')
+    page.click('#cv')
+    page.fill('#custom','Một\nHai\nBa')
+    hit('Bắt đầu phỏng vấn video')
+    hit('Bật camera')
+    page.locator('form input').nth(0).fill('0')
+    page.locator('form input').nth(1).fill('1')
+    hit('Tôi đã sẵn')
+    hit('Quay lại (còn 1 lần)')
+    for i in range(3):
+        hit('Dùng bài này')
+    assert page.get_by_role('button',name='Nhờ AI nhận xét').is_disabled()
+    assert len([c for c in calls if 'gemini-tts' in c])==3
+    assert page.evaluate("""async()=> (await get('clips')).filter(c=>c.video instanceof Blob && c.audio instanceof Blob).length""")>=3
+    z=zipfile.ZipFile(io.BytesIO(archive()))
+    assert sorted(z.namelist())==['cau-01.webm','cau-02.webm','cau-03.webm','cau-hoi.md','manifest.json']
+    page.locator('#result input[type=checkbox]').check()
+    hit('Nhờ AI nhận xét')
+    page.wait_for_selector('text=Báo cáo tổng')
+    assert page.get_by_text('Câu trả lời giả lập').count()==3
+    print('Practice, retake, ZIP, Gemini TTS cache, audio consent and report OK')
     browser.close()
