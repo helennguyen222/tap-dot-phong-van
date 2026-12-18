@@ -1,0 +1,1 @@
+Chấm toàn bộ lượt trả lời của câu hiện tại theo tiêu chí đã cho. score nguyên 1–5 (1 thiếu bằng chứng, 3 đạt, 5 vượt rõ rệt), feedback nhận xét ngắn, tip hướng dẫn sửa cụ thể không bịa thành tích. Nếu chung chung và còn lượt, follow là một câu hỏi đào sâu. Nếu đã đủ chi tiết hoặc hết lượt, follow là chuỗi rỗng.

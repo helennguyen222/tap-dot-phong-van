@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="referrer" content="no-referrer" />
+  <title>Tập dợt phỏng vấn • Hương mê AI</title
+  ><link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #faf8f2;
+      color: #241e19;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+      overflow-wrap: anywhere;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+      padding: 18px 5%;
+      background: white;
+      border-bottom: 1px solid #ebe6dc;
+    }
+    b,
+    strong,
+    h1,
+    h2,
+    h3 {
+      letter-spacing: -0.03em;
+    }
+    header b {
+      font-size: 19px;
+    }
+    i {
+      display: inline-block;
+      background: #ffcc38;
+      border-radius: 13px 13px 13px 2px;
+      padding: 3px 9px;
+      margin-right: 6px;
+      font-style: normal;
+    }
+    main,
+    aside {
+      width: min(900px, 92%);
+      margin: 32px auto;
+    }
+    section,
+    dialog {
+      border-radius: 23px;
+      background: white;
+      padding: clamp(16px, 4vw, 36px);
+      border: 1px solid #e8e1d5;
+      box-shadow: 0 6px 18px #57370c06;
+    }
+    dialog {
+      width: min(540px, 95%);
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #23190580;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      padding: 11px 15px;
+      border: 1px solid #dcd5c9;
+      border-radius: 12px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    button:hover {
+      border-color: #966120;
+      background: #fff4ce;
+      color: #221911;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    .primary {
+      background: #241e19;
+      color: white;
+      border-color: #241e19;
+    }
+    .yellow,
+    i {
+      background: #ffce41;
+      border-color: #ffce41;
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      margin: 7px 0;
+      resize: vertical;
+    }
+    label,
+    summary {
+      display: block;
+      font-weight: 650;
+      margin-top: 18px;
+    }
+    summary {
+      display: list-item;
+      cursor: pointer;
+    }
+    small,
+    aside,
+    footer,
+    .muted {
+      color: #6c6054;
+      font-size: 14px;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.2;
+      margin: 10px 0;
+      letter-spacing: -0.05em;
+    }
+    h2,
+    h3,
+    p {
+      margin: 8px 0 14px;
+    }
+    article {
+      padding: 17px 0;
+      border-top: 1px solid #eee7dc;
+    }
+    a {
+      color: #754004;
+    }
+    #hero {
+      background: #ffcf46;
+      position: relative;
+      overflow: hidden;
+      border: none;
+      margin-bottom: 22px;
+    }
+    svg {
+      position: absolute;
+      right: 3%;
+      top: 8%;
+      width: 26%;
+      height: 84%;
+    }
+    #hero p {
+      max-width: 68%;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .modes button {
+      text-align: left;
+      padding: 17px;
+      font-size: 17px;
+    }
+    .modes small {
+      display: block;
+      margin-top: 4px;
+    }
+    [aria-pressed="true"] {
+      background: #fff7d9;
+      border: 2px solid #d49500;
+      padding: 16px !important;
+    }
+    #search button {
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+    aside {
+      border-left: 3px solid #edb628;
+      padding-left: 18px;
+    }
+    #notice:not(:empty),
+    #err:not(:empty) {
+      position: sticky;
+      bottom: 12px;
+      margin: 12px auto;
+      padding: 14px;
+      background: #412d1b;
+      color: white;
+      width: min(92%, 840px);
+      border-radius: 12px;
+      z-index: 2;
+    }
+    .answer {
+      background: #fff2c0;
+      margin: 14px 0 14px 12%;
+      border-radius: 16px 16px 2px 16px;
+      padding: 16px;
+      white-space: pre-wrap;
+    }
+    .score {
+      background: #f7f4ed;
+      padding: 16px;
+      border-radius: 14px;
+      margin: 16px 0;
+    }
+    progress {
+      accent-color: #bc7900;
+      width: 100%;
+    }
+    @media (max-width: 650px) {
+      svg {
+        display: none;
+      }
+      #hero p {
+        max-width: none;
+      }
+      main {
+        margin: 16px auto;
+      }
+      .modes {
+        grid-template-columns: 1fr;
+      }
+      header {
+        padding: 12px 4%;
+      }
+      nav button {
+        padding: 8px;
+      }
+      header b {
+        font-size: 16px;
+      }
+      .modes button {
+        font-size: 16px;
+      }
+    }
+    @media print {
+      header,
+      button,
+      aside,
+      dialog,
+      #notice,
+      #warn {
+        display: none !important;
+      }
+      section,
+      body {
+        background: white;
+        border: none;
+        padding: 0;
+        box-shadow: none;
+      }
+      article,
+      .score {
+        break-inside: avoid;
+      }
+      main {
+        width: 100%;
+        margin: 0;
+      }
+      h2,
+      h3 {
+        break-after: avoid;
+      }
+    }
+  </style>
+  <header>
+    <b><i>✦</i> Hương mê AI</b>
+    <nav>
+      <button id="historyBtn">Lịch sử</button
+      ><button id="settings">⚙ Cài đặt</button>
+    </nav>
+  </header>
+  <main>
+    <div id="home">
+      <section id="hero">
+        <strong>PHÒNG PHỎNG VẤN AI</strong>
+        <h1>Tập dợt phỏng vấn</h1>
+        <p>
+          Biến một bản mô tả công việc thành bộ câu hỏi tuyển dụng hoặc một buổi
+          phỏng vấn thử.
+        </p>
+        <button class="primary" id="demo">▷　Xem demo</button>　<small
+          >Không cần key</small
+        >
+        <svg viewBox="0 0 210 180" aria-hidden="true">
+          <g stroke="#241e19" stroke-width="4" stroke-linejoin="round">
+            <path
+              fill="#fffdf6"
+              d="M21 25 Q21 10 36 10 H145 Q160 10 160 25 V93 Q160 108 145 108 H75 L42 134 V108 H36 Q21 108 21 93Z"
+            />
+            <path d="M45 39H133M45 57H106M45 75H80" />
+            <path
+              fill="#241e19"
+              d="M95 93Q95 77 111 77H180Q196 77 196 93V134Q196 150 180 150H171V170L145 150H111Q95 150 95 134Z"
+            />
+            <path stroke="#ffcf46" fill="none" d="M123 112L139 128L171 96" />
+          </g>
+        </svg>
+      </section>
+      <section>
+        <div class="modes">
+          <button id="hr" aria-pressed="true">
+            Tôi là nhà tuyển dụng<small
+              >Tạo câu hỏi và phiếu chấm</small
+            ></button
+          ><button id="cv" aria-pressed="false">
+            Tôi là ứng viên<small>Luyện từng câu và nhận góp ý</small>
+          </button>
+        </div>
+        <label
+          >Mô tả công việc (JD) *<textarea
+            id="jd"
+            rows="5"
+            placeholder="Dán vị trí, nhiệm vụ và yêu cầu công việc tại đây…"
+          ></textarea>
+        </label>
+        <label
+          >Tên công ty <small>· Tuỳ chọn</small
+          ><input id="company" placeholder="Nhập tên để tìm nhanh"
+        /></label>
+        <div class="row" id="search"></div>
+        <details>
+          <summary>
+            Thêm thông tin công ty và review <small>· Tuỳ chọn</small>
+          </summary>
+          <label>Thông tin công ty<textarea id="info"></textarea></label
+          ><label
+            >Review công ty hoặc phòng ban<textarea id="review"></textarea>
+          </label>
+        </details>
+        <p class="muted" id="reviewNote"></p>
+        <button class="yellow" id="start"></button>
+        <button id="connect">Hướng dẫn lấy key</button>
+      </section>
+    </div>
+    <div id="result" hidden></div>
+  </main>
+  <aside>
+    <b>Trước khi bắt đầu</b>
+    <p>
+      Key chỉ lưu trên trình duyệt của bạn, không gửi cho Hương. Bạn tự chịu chi
+      phí API nếu dùng key trả phí. Hãy xóa dữ liệu sau khi dùng máy chung.
+    </p>
+    JD, thông tin công ty, review và câu trả lời được gửi trực tiếp tới Google
+    để AI xử lý. Gói API miễn phí của Google có thể dùng dữ liệu để cải thiện mô
+    hình. <b>Không dán thông tin mật hay dữ liệu cá nhân của ứng viên thật.</b>
+    <p>
+      Kết quả do AI tạo ra chỉ để tham khảo, không thay cho đánh giá của người
+      phỏng vấn.
+    </p>
+  </aside>
+  <footer>Hương mê AI <span>Miễn phí · Mã nguồn mở MIT</span></footer>
+  <div id="warn"></div>
+  <div role="status" id="notice"></div>
+  <dialog id="config">
+    <button style="float: right" id="closeBtn">Đóng</button>
+    <h2>Cài đặt</h2>
+    <ol>
+      <li>
+        Mở
+        <a
+          href="https://aistudio.google.com/apikey"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Google AI Studio ↗</a
+        >
+      </li>
+      <li>Đăng nhập Google.</li>
+      <li>
+        Chọn Create API key trong dự án của bạn. Muốn dùng miễn phí, chọn Free
+        Tier chưa bật thanh toán.
+      </li>
+      <li>Dán key bên dưới và chọn Kết nối.</li>
+    </ol>
+    <p>
+      App không kiểm tra được gói thanh toán. Key trả phí có thể phát sinh chi
+      phí. Key và lịch sử lưu dạng văn bản trong trình duyệt, có thể được đọc
+      bởi các trang cùng nguồn.
+    </p>
+    <input
+      aria-label="Gemini API key"
+      id="key"
+      type="password"
+      autocomplete="off"
+      placeholder="Dán Gemini API key"
+    />
+    <label
+      ><input type="checkbox" style="width: auto" id="free" /> Tôi chịu chi phí
+      API trên dự án của mình nếu có và đồng ý gửi dữ liệu nhập tới
+      Google.</label
+    >
+    <button class="yellow" id="save">Kết nối</button
+    ><label>Model<select id="model"></select></label>
+    <div role="status" id="err"></div>
+    <button id="clearBtn">Xóa key và dữ liệu</button>
+  </dialog>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</html>
