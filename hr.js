@@ -191,6 +191,16 @@ async function loadExam(d) {
         return add("p", "Bài đang mở ở tab khác. Không thể bắt đầu lại.");
       s.status = "bi-ngat";
       s.endedAt = stamp();
+      while (s.answers.length < s.qs.length) {
+        const i = s.answers.length;
+        s.answers.push({
+          n: i + 1,
+          question: s.qs[i].question,
+          file: "",
+          seconds: 0,
+          note: "Bị ngắt",
+        });
+      }
       eventAt(s, "bi-ngat");
       await lockAttempt(s, s.status);
       await persist(s);
@@ -323,6 +333,7 @@ function watchExam(s, finish) {
     }
   }
   document.addEventListener("visibilitychange", check);
+  check();
   const exits = ["pagehide", "beforeunload", "hashchange"];
   exits.forEach((e) => window.addEventListener(e, abort));
   return () => {
@@ -435,6 +446,7 @@ async function inspectZip(file) {
   if (
     m.v !== 1 ||
     m.mode !== "bai-hr" ||
+    typeof m.attempt !== "string" ||
     !/^([\w-]{10,64})$/.test(m.attempt) ||
     !["hoan-thanh", "het-gio", "bi-ngat"].includes(m.status) ||
     !Array.isArray(m.answers) ||
@@ -458,7 +470,16 @@ async function inspectZip(file) {
     ["prep", "answer", "total"].some((k) => d[k] !== o?.[k]) ||
     o?.retakes !== 0 ||
     m.answers.length !== full.length ||
-    (m.status === "het-gio" && end - start < d.total * 1000 - 1000);
+    (m.status === "het-gio" && end - start < d.total * 1000 - 1000) ||
+    m.events[0]?.type !== "bat-dau" ||
+    m.events.at(-1)?.type !==
+      (m.status === "hoan-thanh" ? "ket-thuc" : m.status) ||
+    m.events.some(
+      (e) =>
+        !(Date.parse(e.t) >= start && Date.parse(e.t) <= end + 1000) ||
+        (e.type === "roi-man-hinh" &&
+          !(e.seconds >= 0 && e.seconds <= hiddenLimit / 1000)),
+    );
   const videos = [];
   let last = start;
   for (const [i, a] of m.answers.entries()) {
@@ -504,7 +525,7 @@ async function inspectZip(file) {
     storage("exams", list);
   } else if (attempt.startedAt !== m.startedAt || attempt.status !== m.status)
     warning = true;
-  state = { input: {}, report: true };
+  state = { input: {}, report: true, video: true };
   page(d.title + " · " + d.label);
   if (attempts.length > 1)
     add(
@@ -513,7 +534,7 @@ async function inspectZip(file) {
         (attempts.indexOf(attempt) + 1) +
         " của bài này. Các lượt bắt đầu lúc " +
         attempts.map((a) => localTime(a.startedAt)).join(" / "),
-      "score",
+      "score alert",
     );
   const alarm = add("div", "");
   function warn() {

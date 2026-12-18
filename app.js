@@ -375,6 +375,8 @@ function add(tag, text, cls = "", parent = panel) {
   return e;
 }
 function home() {
+  if (location.hash.startsWith("#de="))
+    history.replaceState(null, "", location.pathname + location.search);
   leaveVideo();
   recognition?.abort();
   $("result").hidden = true;
@@ -392,7 +394,7 @@ function page(title) {
   panel = add("section", "", "", $("result"));
   button(panel, "← Trang chủ", home);
   add("h2", title);
-  if (state) {
+  if (state && !state.video) {
     if (state.demo)
       add("p", "DEMO · " + demoData.title + " — " + demoData.jd, "score");
     add(
@@ -461,7 +463,7 @@ function exportsRow() {
     "Tải .md",
     () => {
       const a = document.createElement("a");
-      a.download = state.report ? "bao-cao.md" : "cau-hoi.md";
+      a.download = state?.report ? "bao-cao.md" : "cau-hoi.md";
       a.href = URL.createObjectURL(
         new Blob([markdown()], { type: "text/markdown;charset=utf-8" }),
       );

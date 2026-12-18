@@ -25,6 +25,9 @@ function leaveVideo() {
   document.body.classList.remove("session");
 }
 window.addEventListener("pagehide", leaveVideo);
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
 function objectUrl(blob) {
   const u = URL.createObjectURL(blob);
   urls.push(u);
@@ -100,7 +103,10 @@ function capture(audio = false) {
 function ext(blob) {
   return blob.type.includes("mp4") ? ".mp4" : ".webm";
 }
-function devices(qs, resume = null, exam = null) {
+let localDemo = false;
+$("quickVideo").onclick = () => devices(sample().slice(0, 3), null, null, true);
+function devices(qs, resume = null, exam = null, demo = false) {
+  localDemo = demo || !!resume?.localDemo;
   state = null;
   page("Kiểm tra camera và micro");
   add(
@@ -303,6 +309,22 @@ function setup(box, qs, resume) {
       new Option(n < 0 ? "Không giới hạn" : n, n, false, n === opt.retakes),
     );
   form.hidden = !!resume;
+  if (resume)
+    add(
+      "p",
+      "Tiếp tục từ câu " +
+        (resume.answers.length + 1) +
+        " · Giữ nguyên cài đặt ban đầu.",
+      "score",
+      box,
+    );
+  if (auth.voice && !localDemo)
+    add(
+      "p",
+      "Giọng Gemini đang bật. Nội dung câu hỏi sẽ được gửi đến Google. Đổi giọng trong Cài đặt.",
+      "score",
+      box,
+    );
   const voices = add("select", "", "", add("label", "Giọng đọc", "", box));
   voiceName = opt.voice || "";
   function list() {
@@ -337,6 +359,7 @@ function setup(box, qs, resume) {
           mode: "tu-luyen",
           v: 1,
           title: "Tự luyện",
+          localDemo,
           id: uid(),
           qs,
           settings,
@@ -447,6 +470,7 @@ function begin(s) {
     if (!n) live ? stop() : record();
   }
   function next() {
+    if (Date.now() >= end) return finish("het-gio");
     if (index === qs.length) return finish("hoan-thanh");
     remaining = o.retakes;
     ask();
@@ -458,6 +482,11 @@ function begin(s) {
     current = clip = null;
     position.textContent = "Câu " + (index + 1) + "/" + qs.length;
     question.textContent = qs[index].question;
+    const previous = right.querySelector("video")?.src;
+    if (previous) {
+      URL.revokeObjectURL(previous);
+      urls = urls.filter((u) => u !== previous);
+    }
     right.replaceChildren();
     player(right);
     actions.replaceChildren();
@@ -474,6 +503,8 @@ function begin(s) {
   }
   function record() {
     if (ending || !["doc-cau-hoi", "chuan-bi"].includes(phase)) return;
+    if (Date.now() >= end) return finish("het-gio");
+    if (document.hidden && !hr) return pausePractice();
     phase = "dang-quay";
     silence();
     const start = performance.now();
@@ -522,6 +553,7 @@ function begin(s) {
       current.file = "cau-" + pad(index + 1) + ext(video);
       current.mime = video.type;
       if (ending) return;
+      if (hr) accept();
       phase = "xem-lai";
       right.replaceChildren();
       player(right, video);
@@ -570,6 +602,7 @@ function begin(s) {
     if (ending) return;
     ending = true;
     unwatch();
+    silence();
     if (hr && status === "bi-ngat") lockAttempt(s, status);
     clearInterval(timer);
     serial++;
@@ -608,17 +641,20 @@ function begin(s) {
     finish("bi-ngat");
   }
   for (const t of stream.getTracks()) t.onended = lost;
+  function pausePractice() {
+    phase = "pause";
+    actions.replaceChildren();
+    counter.textContent = "Bạn đã rời màn hình, câu này cần quay lại";
+    button(actions, "Tiếp tục", ask, "yellow");
+  }
   function visibility() {
     if (session !== s) return;
-    if (!document.hidden) stayAwake();
+    if (!document.hidden && (!wake || wake.released)) stayAwake();
     if (document.hidden && !hr && phase === "dang-quay") {
       const rec = recorders;
       recorders = null;
       rec.forEach((r) => r.stop());
-      phase = "pause";
-      actions.replaceChildren();
-      counter.textContent = "Bạn đã rời màn hình, câu này cần quay lại";
-      button(actions, "Tiếp tục", ask, "yellow");
+      pausePractice();
     }
   }
   document.addEventListener("visibilitychange", visibility);
@@ -679,6 +715,6 @@ async function summary(s) {
       download(data.video, a.file),
     );
   }
-  if (s.mode === "tu-luyen") offerGrade(s, parent);
+  if (s.mode === "tu-luyen" && !s.localDemo) offerGrade(s, parent);
 }
 resumePractice();

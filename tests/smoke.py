@@ -94,7 +94,7 @@ with sync_playwright() as engine:
     assert page.locator('#result p button').count()==2
     page.click('#settings')
     page.on('dialog',lambda d:d.accept())
-    page.click('#clearBtn')
+    with page.expect_navigation(): page.click('#clearBtn')
     page.wait_for_load_state()
     assert page.evaluate('localStorage.length')==0
     print('Invalid key, JSON retries, mocked HR + candidate, history, reset OK')
@@ -115,7 +115,7 @@ with sync_playwright() as engine:
     exam=json.loads(base64.urlsafe_b64decode(link.split('#de=')[1]+'=='))
     assert set(exam['qs'][0])=={'question','group'}
     def enter(n=0):
-        info=exam|{'id':exam['id'][:-1]+str(n)} if n else exam
+        info=exam.copy()
         if n:info['id']='test00000'+str(n)
         hashed=base64.urlsafe_b64encode(json.dumps(info).encode()).decode().rstrip('=')
         page.goto(url+'?test='+str(n)+'#de='+hashed)
@@ -215,4 +215,37 @@ with sync_playwright() as engine:
     page.wait_for_selector('text=Báo cáo tổng')
     assert page.get_by_text('Câu trả lời giả lập').count()==3
     print('Practice, retake, ZIP, Gemini TTS cache, audio consent and report OK')
+    page.set_viewport_size({'width':390,'height':844})
+    check()
+    hit('Xóa các video')
+    page.wait_for_selector('#home')
+    page.click('#settings')
+    with page.expect_navigation(): page.click('#clearBtn')
+    page.wait_for_selector('#quickVideo')
+    page.wait_for_function("!localStorage.length")
+    assert not page.evaluate("get('clips')")
+    before=len(calls)
+    hit('Xem phỏng vấn video mẫu')
+    hit('Bật camera')
+    hit('Quay thử 10 giây')
+    page.wait_for_timeout(600)
+    hit('Dừng quay thử')
+    page.wait_for_selector('text=Tải bản thử')
+    page.locator('form input').nth(0).fill('0')
+    page.locator('form input').nth(1).fill('2')
+    hit('Tôi đã sẵn')
+    hit('Dùng bài này')
+    page.wait_for_selector('text=Câu 2/3')
+    page.reload()
+    hit('Bật camera')
+    hit('Tôi đã sẵn')
+    page.wait_for_selector('text=Câu 2/3')
+    hit('Dùng bài này')
+    hit('Dùng bài này')
+    page.wait_for_function("document.querySelectorAll('#result video').length===3")
+    assert page.evaluate("async()=> (await get('clips')).filter(c=>c.video.size && c.audio.size).length")==3
+    assert len(calls)==before
+    assert page.locator('video').count()==3
+    check()
+    print('Local demo, trial, resume question 2, deletion and mobile OK')
     browser.close()

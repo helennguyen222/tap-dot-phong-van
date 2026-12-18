@@ -280,10 +280,129 @@
         break-after: avoid;
       }
     }
-    video {width:100%;max-height:44vh;background:#211e1b;display:block;border-radius:16px;margin:12px 0;object-fit:contain}
-    .mirror {transform:scaleX(-1)} meter{width:100%;height:24px} input[type=checkbox]{width:auto}
-    .session header,.session aside,.session footer {display:none} .danger {color:#ab2417;background:#ffebe5;padding:8px;border-radius:10px}
-    .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}.clock{font-variant-numeric:tabular-nums;font-weight:bold;font-size:19px}.session main{margin:8px auto}.stage h2{line-height:1.25;font-size:clamp(20px,3vw,30px)}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}@media(max-width:700px){.stage{display:flex;flex-direction:column-reverse;gap:4px}.stage>*{width:100%}.stage video{max-height:32vh}.stage h2{max-height:22vh;overflow:auto}.session section{padding:14px}}
+    video {
+      width: 100%;
+      max-height: 44vh;
+      background: #211e1b;
+      display: block;
+      border-radius: 16px;
+      margin: 12px 0;
+      object-fit: contain;
+    }
+    .mirror {
+      transform: scaleX(-1);
+    }
+    meter {
+      width: 100%;
+      height: 24px;
+    }
+    input[type="checkbox"] {
+      width: auto;
+    }
+    .session header,
+    .session aside,
+    .session footer {
+      display: none;
+    }
+    .danger {
+      color: #ab2417;
+      background: #ffebe5;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: center;
+    }
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-weight: bold;
+      font-size: 19px;
+    }
+    .session main {
+      margin: 8px auto;
+    }
+    .stage h2 {
+      line-height: 1.25;
+      font-size: clamp(20px, 3vw, 30px);
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 700px) {
+      .stage {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 4px;
+      }
+      .stage > * {
+        width: 100%;
+      }
+      .stage video {
+        max-height: 32vh;
+      }
+      .stage h2 {
+        max-height: 22vh;
+        overflow: auto;
+      }
+      .session section {
+        padding: 14px;
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .score.alert {
+      background: #fff0b5;
+    }
+    #videoOptions {
+      margin: 20px 0 10px;
+      padding: 14px;
+      background: #fff8df;
+      border-radius: 16px;
+    }
+    #videoOptions label {
+      margin-top: 4px;
+    }
+    #videoOptions button,
+    #hero button {
+      margin: 4px 4px 4px 0;
+    }
+    .session .clock {
+      font-variant-numeric: tabular-nums;
+    }
+    .session section > .row {
+      justify-content: space-between;
+      border-bottom: 1px solid #e8e1d5;
+      padding-bottom: 12px;
+    }
+    .session .stage video {
+      max-height: 50vh;
+    }
+    .session .stage .clock {
+      margin: 16px 0;
+    }
+    @media (max-width: 700px) {
+      .session .stage video {
+        max-height: 31vh;
+      }
+    }
+    @media print {
+      video,
+      textarea,
+      select,
+      input,
+      .stage label {
+        display: none;
+      }
+      .stage {
+        display: block;
+      }
+    }
   </style>
   <header>
     <b><i>✦</i> Hương mê AI</b>
@@ -304,6 +423,7 @@
         <button class="primary" id="demo">▷　Xem demo</button>　<small
           >Không cần key</small
         >
+        <div><button id="quickVideo">Xem phỏng vấn video mẫu</button></div>
         <svg viewBox="0 0 210 180" aria-hidden="true">
           <g stroke="#241e19" stroke-width="4" stroke-linejoin="round">
             <path
@@ -329,8 +449,20 @@
             Tôi là ứng viên<small>Luyện từng câu và nhận góp ý</small>
           </button>
         </div>
+        <div id="videoOptions" hidden>
+          <label
+            >Dán câu hỏi của bạn
+            <small
+              >· Mỗi dòng một câu, tối đa 15. Để trống để dùng JD với
+              Gemini.</small
+            ><textarea id="custom"></textarea></label
+          ><button id="demoVideo">Dùng bộ câu demo</button>
+          <button id="videoStart" class="primary">
+            Bắt đầu phỏng vấn video →
+          </button>
+        </div>
         <label
-          >Mô tả công việc (JD) *<textarea
+          >Mô tả công việc (JD) · Khi dùng Gemini<textarea
             id="jd"
             rows="5"
             placeholder="Dán vị trí, nhiệm vụ và yêu cầu công việc tại đây…"
@@ -351,7 +483,6 @@
           </label>
         </details>
         <p class="muted" id="reviewNote"></p>
-        <div id="videoOptions" hidden><label>Dán câu hỏi của bạn <small>· Mỗi dòng một câu, tối đa 15. Để trống để dùng JD với Gemini.</small><textarea id="custom"></textarea></label><button id="demoVideo">Dùng bộ câu demo</button> <button id="videoStart" class="primary">Bắt đầu phỏng vấn video →</button></div>
         <button class="yellow" id="start"></button>
         <button id="connect">Hướng dẫn lấy key</button>
       </section>
@@ -364,9 +495,10 @@
       Key chỉ lưu trên trình duyệt của bạn, không gửi cho Hương. Bạn tự chịu chi
       phí API nếu dùng key trả phí. Hãy xóa dữ liệu sau khi dùng máy chung.
     </p>
-    JD, thông tin công ty, review và câu trả lời được gửi trực tiếp tới Google
-    để AI xử lý. Gói API miễn phí của Google có thể dùng dữ liệu để cải thiện mô
-    hình. <b>Không dán thông tin mật hay dữ liệu cá nhân của ứng viên thật.</b>
+    Khi dùng Gemini, dữ liệu bạn chọn gửi như JD, thông tin công ty, review và
+    câu trả lời được gửi trực tiếp tới Google để AI xử lý. Gói API miễn phí của
+    Google có thể dùng dữ liệu để cải thiện mô hình.
+    <b>Không dán thông tin mật hay dữ liệu cá nhân của ứng viên thật.</b>
     <p>
       Kết quả do AI tạo ra chỉ để tham khảo, không thay cho đánh giá của người
       phỏng vấn.
@@ -414,13 +546,17 @@
     >
     <button class="yellow" id="save">Kết nối</button
     ><label>Model<select id="model"></select></label>
-    <label hidden>Giọng đọc khi tự luyện · Giọng Gemini gửi câu hỏi đến Google và có thể tốn phí<select id="tts"></select></label>
+    <label hidden
+      >Giọng đọc khi tự luyện · Giọng Gemini gửi câu hỏi đến Google và có thể
+      tốn phí<select id="tts"></select
+    ></label>
     <div role="status" id="err"></div>
     <button id="clearBtn">Xóa key và dữ liệu</button>
   </dialog>
   <script src="data.js"></script>
   <script src="app.js"></script>
-  <script src="vendor/fflate.min.js"></script><script src="store.js"></script>
+  <script src="vendor/fflate.min.js"></script>
+  <script src="store.js"></script>
   <script src="video.js"></script>
   <script src="hr.js"></script>
   <script src="gemini.js"></script>

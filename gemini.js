@@ -51,7 +51,12 @@ async function speak(text, done = () => {}) {
   silence();
   const token = speaking,
     voice = auth.voice;
-  if (!voice || session?.mode === "bai-hr" || location.hash.startsWith("#de="))
+  if (
+    localDemo ||
+    !voice ||
+    session?.mode === "bai-hr" ||
+    location.hash.startsWith("#de=")
+  )
     return machineSpeak(text, done);
   const key = JSON.stringify([voice, text]);
   try {
