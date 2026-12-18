@@ -100,7 +100,7 @@ function capture(audio = false) {
 function ext(blob) {
   return blob.type.includes("mp4") ? ".mp4" : ".webm";
 }
-function devices() {
+function devices(qs, resume = null) {
   state = null;
   page("Kiểm tra camera và micro");
   add(
@@ -229,6 +229,7 @@ function devices() {
         }
       });
       const review = add("div", "", "", box);
+      setup(box, qs, resume);
     } catch (e) {
       if (token !== epoch) return;
       stopCamera();
@@ -243,17 +244,368 @@ function devices() {
     }
   }
 }
-function speak(text) {
-  const synth = window.speechSynthesis,
-    voice = synth?.getVoices().find((v) => /^vi/i.test(v.lang));
-  if (!voice)
-    return msg(
-      "Máy này chưa có giọng đọc tiếng Việt, bạn đọc câu hỏi trên màn hình",
+function field(parent, label, value, type = "number", min = 0, max = 3600) {
+  const el = add("input", "", "", add("label", label, "", parent));
+  el.type = type;
+  el.value = value;
+  if (type === "number") {
+    el.min = min;
+    el.max = max;
+    el.required = true;
+  }
+  return el;
+}
+function times(parent, opt) {
+  const row = add("div", "", "fields", parent);
+  const prep = field(row, "Chuẩn bị (giây)", opt.prep),
+    answer = field(row, "Trả lời (giây)", opt.answer, "number", 1),
+    total = field(
+      row,
+      "Tổng (phút) · 0 để tắt",
+      opt.total / 60,
+      "number",
+      0,
+      1440,
     );
+  return { prep, answer, total };
+}
+let voiceName = "";
+function setup(box, qs, resume) {
+  const opt = storage("video-settings") || {
+    prep: 30,
+    answer: 120,
+    total: 0,
+    retakes: 1,
+  };
+  add("h3", qs.length + " câu · Cài đặt buổi luyện", "", box);
+  const form = add("form", "", "", box);
+  const { prep, answer, total } = times(form, opt);
+  const retakes = add(
+    "select",
+    "",
+    "",
+    add("label", "Số lần quay lại mỗi câu", "", form),
+  );
+  for (const n of [0, 1, 2, 3, -1])
+    retakes.add(
+      new Option(n < 0 ? "Không giới hạn" : n, n, false, n === opt.retakes),
+    );
+  form.hidden = !!resume;
+  const voices = add("select", "", "", add("label", "Giọng đọc", "", box));
+  voiceName = opt.voice || "";
+  function list() {
+    if (!voices.isConnected)
+      return window.speechSynthesis?.removeEventListener("voiceschanged", list);
+    voices.replaceChildren(new Option("Tự chọn tiếng Việt", ""));
+    for (const v of window.speechSynthesis?.getVoices() || [])
+      if (/^vi/i.test(v.lang))
+        voices.add(new Option(v.name, v.name, false, v.name === voiceName));
+  }
+  list();
+  window.speechSynthesis?.addEventListener("voiceschanged", list);
+  voices.onchange = () => (voiceName = voices.value);
+  button(
+    box,
+    "Tôi đã sẵn sàng, bắt đầu",
+    () => {
+      if (testClip) return msg("Hãy dừng quay thử trước.");
+      if (!form.reportValidity()) return;
+      if (!stream || stream.getTracks().some((t) => t.readyState !== "live"))
+        return msg("Hãy mở lại camera và micro.");
+      const settings = {
+        prep: +prep.value,
+        answer: +answer.value,
+        total: 60 * total.value,
+        retakes: +retakes.value,
+        voice: voiceName,
+      };
+      if (!resume) storage("video-settings", settings);
+      begin(
+        resume || {
+          mode: "tu-luyen",
+          id: uid(),
+          qs,
+          settings,
+          startedAt: stamp(),
+          status: "dang-lam",
+          answers: [],
+          events: [],
+        },
+      );
+    },
+    "yellow",
+  );
+}
+function speak(text, done = () => {}) {
+  const synth = window.speechSynthesis,
+    all = synth?.getVoices().filter((v) => /^vi/i.test(v.lang)) || [];
+  const voice = all.find((v) => v.name === voiceName) || all[0];
+  if (!voice) {
+    msg("Máy này chưa có giọng đọc tiếng Việt, bạn đọc câu hỏi trên màn hình");
+    done();
+    return;
+  }
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
   u.lang = "vi-VN";
+  let timer = setTimeout(finish, 45000);
+  function finish() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+      done();
+    }
+  }
+  u.onend = u.onerror = finish;
   synth.cancel();
   synth.speak(u);
 }
-$("videoStart").onclick = () => devices();
+$("videoStart").onclick = () => {
+  const qs = val("custom")
+    .split(/\n/)
+    .map((q) => q.trim())
+    .filter(Boolean);
+  if (!qs.length) return start(false, "video");
+  if (qs.length > 15 || qs.some((q) => q.length > 400))
+    return msg("Tối đa 15 câu, mỗi câu tối đa 400 ký tự.");
+  devices(qs.map((question) => ({ question })));
+};
+$("demoVideo").onclick = () => devices(sample());
+const uid = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+const stamp = () => new Date().toISOString();
+const pad = (n) => String(n).padStart(2, "0");
+const clock = (n) => pad(Math.floor(n / 60)) + ":" + pad(n % 60);
+let session = null;
+async function stayAwake() {
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (session) wake = lock;
+    else lock.release();
+  } catch {}
+}
+function begin(s) {
+  session = s;
+  document.body.classList.add("session");
+  stayAwake();
+  const { settings: o, answers, qs } = s,
+    hr = s.mode === "bai-hr";
+  let phase,
+    index = answers.length,
+    deadline,
+    remaining,
+    recorders,
+    current,
+    clip,
+    serial = 0,
+    ending = false;
+  const end = o.total ? Date.parse(s.startedAt) + 1000 * o.total : Infinity;
+  panel.replaceChildren();
+  scrollTo(0, 0);
+  const bar = add("div", "", "row"),
+    position = add("b", "", "", bar),
+    total = add("span", "", "clock", bar);
+  const grid = add("div", "", "stage"),
+    left = add("div", "", "", grid),
+    right = add("div", "", "", grid);
+  const question = add("h2", "", "", left),
+    counter = add("p", "", "clock", left),
+    actions = add("div", "", "row", left);
+  const timer = setInterval(tick, 100);
+  function tick() {
+    if (ending) return;
+    if (o.total) {
+      const n = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      total.textContent = "Cả buổi · " + clock(n);
+      total.className = "clock" + (n <= 120 ? " danger" : "");
+      if (!n) return finish("het-gio");
+    }
+    if (phase !== "chuan-bi" && phase !== "dang-quay") return;
+    const n = Math.max(0, Math.ceil((deadline - performance.now()) / 1000)),
+      live = phase === "dang-quay";
+    counter.className = "clock" + (live && n <= 15 ? " danger" : "");
+    counter.textContent = (live ? "🔴 Đang quay · " : "Chuẩn bị · ") + clock(n);
+    if (!n) live ? stop() : record();
+  }
+  function next() {
+    if (index === qs.length) return finish("hoan-thanh");
+    remaining = o.retakes;
+    ask();
+  }
+  function ask() {
+    if (ending) return;
+    const seq = ++serial;
+    phase = "doc-cau-hoi";
+    current = clip = null;
+    position.textContent = "Câu " + (index + 1) + "/" + qs.length;
+    question.textContent = qs[index].question;
+    right.replaceChildren();
+    player(right);
+    actions.replaceChildren();
+    counter.className = "clock";
+    counter.textContent = "Đang đọc câu hỏi…";
+    button(actions, "Trả lời luôn", record, "yellow");
+    speak(question.textContent, () => {
+      if (seq !== serial || phase !== "doc-cau-hoi" || ending) return;
+      phase = "chuan-bi";
+      deadline = performance.now() + 1000 * o.prep;
+      button(actions, "Nghe lại", () => speak(question.textContent));
+      tick();
+    });
+  }
+  function record() {
+    if (ending || !["doc-cau-hoi", "chuan-bi"].includes(phase)) return;
+    phase = "dang-quay";
+    window.speechSynthesis?.cancel();
+    const start = performance.now();
+    deadline = start + 1000 * o.answer;
+    current = {
+      n: index + 1,
+      question: question.textContent,
+      startedAt: stamp(),
+      takes: (s.takes || 0) + 1,
+    };
+    s.takes = current.takes;
+    try {
+      recorders = [capture()];
+      recorders.push(capture(true));
+      for (const r of recorders)
+        r.result.then((blob) => {
+          if (!blob && recorders?.includes(r)) lost();
+        });
+    } catch {
+      return lost();
+    }
+    actions.replaceChildren();
+    button(actions, "Xong", stop, "yellow");
+    tick();
+  }
+  let stopping;
+  function stop() {
+    if (phase !== "dang-quay") return stopping;
+    phase = "saving";
+    actions.replaceChildren();
+    counter.textContent = "Đang lưu…";
+    current.endedAt = stamp();
+    current.seconds = Math.max(
+      0,
+      (Date.parse(current.endedAt) - Date.parse(current.startedAt)) / 1000,
+    );
+    const rec = recorders;
+    recorders = null;
+    stopping = Promise.all(rec.map((r) => r.stop())).then(([video, audio]) => {
+      if (!video || !audio) {
+        current = null;
+        if (!ending) lost();
+        return;
+      }
+      clip = { video, audio };
+      current.file = "cau-" + pad(index + 1) + ext(video);
+      current.mime = video.type;
+      if (ending) return;
+      phase = "xem-lai";
+      right.replaceChildren();
+      player(right, video);
+      counter.className = "clock";
+      counter.textContent = "Xem lại · " + clock(Math.ceil(current.seconds));
+      button(
+        actions,
+        hr ? "Câu tiếp" : "Dùng bài này",
+        async () => {
+          if (ending || phase !== "xem-lai") return;
+          phase = "accept";
+          actions.replaceChildren();
+          await accept();
+          if (!ending) next();
+        },
+        "yellow",
+      );
+      if (!hr && remaining !== 0)
+        button(
+          actions,
+          remaining < 0 ? "Quay lại" : "Quay lại (còn " + remaining + " lần)",
+          () => {
+            remaining--;
+            ask();
+          },
+        );
+    });
+    return stopping;
+  }
+  async function accept() {
+    if (!clip) return;
+    const data = clip;
+    clip = null;
+    answers.push(current);
+    index++;
+    s.takes = 0;
+    s.clips ??= [];
+    s.clips.push(data);
+  }
+  async function finish(status) {
+    if (ending) return;
+    ending = true;
+    clearInterval(timer);
+    serial++;
+    if (phase === "dang-quay" || phase === "saving") await stop();
+    await accept();
+    s.status = status;
+    s.endedAt = stamp();
+    while (answers.length < qs.length) {
+      const i = answers.length;
+      answers.push({
+        n: i + 1,
+        question: qs[i].question,
+        file: "",
+        seconds: 0,
+        note: status === "het-gio" ? "Hết giờ, không trả lời" : "Bị ngắt",
+      });
+    }
+    session = null;
+    summary(s);
+  }
+  function lost() {
+    if (ending) return;
+    recorders?.forEach((r) => r.stop());
+    recorders = null;
+    finish("bi-ngat");
+  }
+  for (const t of stream.getTracks()) t.onended = lost;
+  function visibility() {
+    if (session !== s) return;
+    if (!document.hidden) stayAwake();
+    if (document.hidden && !hr && phase === "dang-quay") {
+      const rec = recorders;
+      recorders = null;
+      rec.forEach((r) => r.stop());
+      phase = "pause";
+      actions.replaceChildren();
+      counter.textContent = "Bạn đã rời màn hình, câu này cần quay lại";
+      button(actions, "Tiếp tục", ask, "yellow");
+    }
+  }
+  document.addEventListener("visibilitychange", visibility);
+  next();
+  tick();
+}
+function summary(s) {
+  page(
+    s.status === "het-gio"
+      ? "Hết giờ"
+      : s.status === "bi-ngat"
+        ? "Bị ngắt"
+        : "Xem lại buổi phỏng vấn",
+  );
+  s.answers.forEach((a, i) => {
+    const row = add("article", "");
+    add("h3", a.n + ". " + a.question, "", row);
+    if (!a.file) return add("p", a.note, "", row);
+    const { video } = s.clips[i];
+    player(row, video);
+    button(row, "Tải " + a.file + " · " + clock(Math.ceil(a.seconds)), () =>
+      download(video, a.file),
+    );
+  });
+}

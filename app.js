@@ -172,7 +172,8 @@ function role(c) {
   $("videoOptions").hidden = !c;
   $("hr").setAttribute("aria-pressed", !c);
   $("cv").setAttribute("aria-pressed", c);
-  $("start").textContent = c ? "Bắt đầu phỏng vấn →" : "Tạo bộ câu hỏi →";
+  $("start").textContent = $("start").className = c ? "" : "yellow";
+  $("start").textContent = c ? "Luyện bằng chữ" : "Tạo bộ câu hỏi →";
 }
 $("hr").onclick = () => role(false);
 $("cv").onclick = () => role(true);
@@ -337,7 +338,8 @@ function start(demo, mode = candidate) {
         );
     const qs = demo ? sample() : (await ai("questions", input)).questions;
     state = { input, qs, demo, answers: [], turns: [], scores: {} };
-    if (mode) chat();
+    if (mode === "video") devices(qs);
+    else if (mode) chat();
     else {
       if (!demo) remember();
       kit();

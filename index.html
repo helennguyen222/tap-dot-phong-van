@@ -283,6 +283,7 @@
     video {width:100%;max-height:44vh;background:#211e1b;display:block;border-radius:16px;margin:12px 0;object-fit:contain}
     .mirror {transform:scaleX(-1)} meter{width:100%;height:24px} input[type=checkbox]{width:auto}
     .session header,.session aside,.session footer {display:none} .danger {color:#ab2417;background:#ffebe5;padding:8px;border-radius:10px}
+    .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}.clock{font-variant-numeric:tabular-nums;font-weight:bold;font-size:19px}.session main{margin:8px auto}.stage h2{line-height:1.25;font-size:clamp(20px,3vw,30px)}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}@media(max-width:700px){.stage{display:flex;flex-direction:column-reverse;gap:4px}.stage>*{width:100%}.stage video{max-height:32vh}.stage h2{max-height:22vh;overflow:auto}.session section{padding:14px}}
   </style>
   <header>
     <b><i>✦</i> Hương mê AI</b>
@@ -350,7 +351,7 @@
           </label>
         </details>
         <p class="muted" id="reviewNote"></p>
-        <div id="videoOptions" hidden><button id="videoStart" class="primary">Kiểm tra camera và micro</button></div>
+        <div id="videoOptions" hidden><label>Dán câu hỏi của bạn <small>· Mỗi dòng một câu, tối đa 15. Để trống để dùng JD với Gemini.</small><textarea id="custom"></textarea></label><button id="demoVideo">Dùng bộ câu demo</button> <button id="videoStart" class="primary">Bắt đầu phỏng vấn video →</button></div>
         <button class="yellow" id="start"></button>
         <button id="connect">Hướng dẫn lấy key</button>
       </section>
