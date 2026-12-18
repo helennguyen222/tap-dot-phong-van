@@ -169,6 +169,7 @@ $("clearBtn").onclick = () => {
 };
 function role(c) {
   candidate = c;
+  $("videoOptions").hidden = !c;
   $("hr").setAttribute("aria-pressed", !c);
   $("cv").setAttribute("aria-pressed", c);
   $("start").textContent = c ? "Bắt đầu phỏng vấn →" : "Tạo bộ câu hỏi →";
@@ -354,6 +355,7 @@ function add(tag, text, cls = "", parent = panel) {
   return e;
 }
 function home() {
+  leaveVideo();
   recognition?.abort();
   $("result").hidden = true;
   $("home").hidden = false;
@@ -361,6 +363,7 @@ function home() {
   scrollTo(0, 0);
 }
 function page(title) {
+  leaveVideo();
   recognition?.abort();
   $("home").hidden = true;
   $("result").hidden = false;

@@ -32,7 +32,9 @@ with sync_playwright() as engine:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' and '400' not in m.text else None)
     page.route('https://generativelanguage.googleapis.com/**',mock)
-    page.goto(Path('dist/index.html').resolve().as_uri())
+    url="http://localhost:8791/"
+    page.route(url+"**", lambda route: route.fulfill(path="dist/index.html",content_type="text/html"))
+    page.goto(url)
     def check():
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not errors,errors

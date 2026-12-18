@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: python3 build.py && node --check app.js
+      - run: python3 build.py && node --check app.js && node --check video.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
